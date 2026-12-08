@@ -133,6 +133,7 @@ export default function Home() {
   const [showExplainer, setShowExplainer] = useState(false);
   const [copied, setCopied] = useState(false);
   const [detailTab, setDetailTab] = useState<DetailTab>("overview");
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [saved, setSaved] = useState(false);
   const [nav, setNav] = useState<"home" | "trending" | "search" | "receipt">("home");
   // A signed-but-not-yet-verified payment. Kept in state AND sessionStorage
@@ -178,8 +179,9 @@ export default function Home() {
   const [topOhlcv, setTopOhlcv] = useState<Record<string, { t: number; close: number }[]>>({});
   const [topRange, setTopRange] = useState<"24h" | "7d">("24h");
 
+  const poolAddress = pool?.pool.address;
   useEffect(() => {
-    if (!pool) return;
+    if (!poolAddress) return;
     let cancelled = false;
     setOhlcv({});
     setCandles({});
@@ -190,7 +192,7 @@ export default function Home() {
       (["24h", "7d"] as const).map(async (range) => {
         try {
           const res = await fetch(
-            `/api/ohlcv?pool=${encodeURIComponent(pool.pool.address)}&range=${range}`,
+            `/api/ohlcv?pool=${encodeURIComponent(poolAddress)}&range=${range}`,
           );
           const data = await res.json();
           const pts = res.ok && Array.isArray(data.points) ? data.points : [];
@@ -221,7 +223,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [pool]);
+  }, [poolAddress]);
 
   const chartPoints = ohlcv[ohlcvRange] ?? [];
   const chartMin = chartPoints.length ? Math.min(...chartPoints.map((p) => p.close)) : 0;
@@ -243,20 +245,34 @@ export default function Home() {
     return (last - first) / first;
   }, [candles, ohlcvRange]);
 
+  // Live data: trending pools refresh every 30 seconds. The numbers are
+  // fetched from CoinGecko on every refresh — nothing is hardcoded. The
+  // API routes cache for 30–60s, so a refresh can return the same figures
+  // until that cache rolls over.
   useEffect(() => {
-    fetch("/api/trending")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.items) setTrending(d.items);
-        else setTrendingError(d.error ?? "Could not load trending pools.");
-      })
-      .catch(() => setTrendingError("Could not load trending pools."));
+    const loadTrending = () => {
+      if (document.hidden) return;
+      fetch("/api/trending")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.items) {
+            setTrending(d.items);
+            setTrendingError(null);
+            setLastUpdated(new Date());
+          } else setTrendingError(d.error ?? "Could not load trending pools.");
+        })
+        .catch(() => setTrendingError("Could not load trending pools."));
+    };
+    loadTrending();
+    const id = setInterval(loadTrending, 30_000);
+    return () => clearInterval(id);
   }, []);
 
   // Price history for the hottest trending token, for the lime panel chart.
+  const topPoolAddress = trending[0]?.poolAddress;
   useEffect(() => {
-    if (!trending.length) return;
-    const top = trending[0];
+    if (!topPoolAddress) return;
+    const top = { poolAddress: topPoolAddress };
     let cancelled = false;
     Promise.all(
       (["24h", "7d"] as const).map(async (range) => {
@@ -281,7 +297,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [trending]);
+  }, [topPoolAddress]);
 
   const topToken = trending[0] ?? null;
   const topPoints = topOhlcv[topRange] ?? [];
@@ -290,9 +306,33 @@ export default function Home() {
 
   // Scroll the detail section into view once it mounts — the scroll in
   // checkToken runs before #detail exists, so it cannot work there.
+  const poolMint = pool?.mint;
   useEffect(() => {
-    if (pool) document.getElementById("detail")?.scrollIntoView({ behavior: "smooth" });
-  }, [pool]);
+    if (poolMint) document.getElementById("detail")?.scrollIntoView({ behavior: "smooth" });
+  }, [poolMint]);
+
+  // Keep the selected pool live: silent refresh every 30 seconds, without
+  // resetting the tab, phase or receipt. Paused while a payment is being
+  // signed or verified, so the numbers the user paid on cannot move
+  // mid-payment. The paid receipt itself is a snapshot and never changes.
+  useEffect(() => {
+    if (!poolMint || phase === "paying" || phase === "verifying" || phase === "loading") return;
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      fetch(`/api/pool?mint=${encodeURIComponent(poolMint)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data && data.pool) {
+            setPool(data);
+            setLastUpdated(new Date());
+          }
+        })
+        .catch(() => {
+          // Keep showing the last good figures; the next refresh retries.
+        });
+    }, 30_000);
+    return () => clearInterval(id);
+  }, [poolMint, phase]);
 
   const tradeSizeNum = useMemo(() => {
     const n = Number(tradeSize);
@@ -487,10 +527,10 @@ export default function Home() {
       shownExit.verdict === "EXIT"
         ? `I ran ${pool.symbol} through @ExitLine: buying $${fmtUsd(
             shownExit.tradeSizeUsd,
-          )} and selling it back loses ${fmtPct(shownExit.exitLoss)}. I am the exit.`
+          )} and selling it back loses ${fmtPct(shownExit.exitLoss)}. I am the exit. Safe size here is $${fmtUsd(Math.floor(shownExit.safeSize5Usd))}.`
         : `I ran ${pool.symbol} through @ExitLine: buying $${fmtUsd(
             shownExit.tradeSizeUsd,
-          )} and selling it back loses only ${fmtPct(shownExit.exitLoss)}. I can exit.`;
+          )} and selling it back loses only ${fmtPct(shownExit.exitLoss)}. I can exit. Safe size here is $${fmtUsd(Math.floor(shownExit.safeSize5Usd))}.`;
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, "_blank");
   }, [pool, shownExit]);
 
@@ -507,6 +547,8 @@ export default function Home() {
       exitProceedsUsd: shownExit.exitProceedsUsd,
       exitLossUsd: shownExit.exitLossUsd,
       exitLoss: shownExit.exitLoss,
+      safeSize5Usd: shownExit.safeSize5Usd,
+      safeSize2Usd: shownExit.safeSize2Usd,
       poolReserveUsd: pool.pool.reserveUsd,
       dex: pool.pool.dex,
       date: new Date().toISOString().slice(0, 10),
@@ -1093,6 +1135,48 @@ export default function Home() {
                 </div>
               </div>
 
+              {/* Safe Size — the largest buy this pool can actually pay
+                  back. Free, because it is the one number that changes
+                  what the user does next; the paid test proves the exact
+                  loss at their chosen size. */}
+              {exitPreview && (
+                <div className="mt-5 rounded-[24px] bg-[var(--lime)] p-4 text-black">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-black uppercase tracking-wider">Safe size for this pool</p>
+                      <p className="mt-1 text-[34px] font-black leading-none">
+                        ${fmtUsd(Math.floor(exitPreview.safeSize5Usd * 100) / 100)}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold">
+                        Largest buy that keeps your exit loss under 5%.
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-black/60">
+                        Under 2%: ${fmtUsd(Math.floor(exitPreview.safeSize2Usd * 100) / 100)}
+                        {tradeSizeNum > exitPreview.safeSize5Usd
+                          ? ` · your $${fmtUsd(tradeSizeNum)} is over the safe size`
+                          : ` · your $${fmtUsd(tradeSizeNum)} is inside it`}
+                      </p>
+                      <p className="mt-1 text-[11px] font-semibold text-black/50">
+                        Live pool data · updates every 30s
+                        {lastUpdated ? ` · updated ${lastUpdated.toLocaleTimeString()}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() =>
+                        setTradeSize(
+                          exitPreview.safeSize5Usd >= 10
+                            ? String(Math.floor(exitPreview.safeSize5Usd))
+                            : (Math.floor(exitPreview.safeSize5Usd * 100) / 100).toFixed(2),
+                        )
+                      }
+                      className="shrink-0 rounded-full bg-black px-4 py-2.5 text-sm font-black text-white active:scale-95"
+                    >
+                      Use safe size
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {!unlockedForCurrent && (
                 <>
                   {phase === "verify-failed" && pendingPayment ? (
@@ -1341,6 +1425,18 @@ export default function Home() {
                         <dt className="text-xs text-gray-400">You lose</dt>
                         <dd className="mt-0.5 font-bold text-black">
                           ${fmtUsd(shownExit.exitLossUsd)} ({fmtPct(shownExit.exitLoss)})
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-gray-400">Safe size (under 5% loss)</dt>
+                        <dd className="mt-0.5 font-bold text-black">
+                          ${fmtUsd(Math.floor(shownExit.safeSize5Usd * 100) / 100)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-gray-400">Safe size (under 2% loss)</dt>
+                        <dd className="mt-0.5 font-bold text-black">
+                          ${fmtUsd(Math.floor(shownExit.safeSize2Usd * 100) / 100)}
                         </dd>
                       </div>
                     </dl>

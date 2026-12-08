@@ -17,6 +17,8 @@ export interface ReceiptData {
   exitProceedsUsd: number;
   exitLossUsd: number;
   exitLoss: number;
+  safeSize5Usd?: number;
+  safeSize2Usd?: number;
   poolReserveUsd: number;
   dex: string;
   date: string;
@@ -92,7 +94,7 @@ export async function downloadReceipt(d: ReceiptData) {
   ctx.fill();
 
   // Blob art band at the top of the ticket.
-  const artH = 168;
+  const artH = 110;
   try {
     const img = new Image();
     img.src = "/assets/ticket-blobs.png";
@@ -117,21 +119,30 @@ export async function downloadReceipt(d: ReceiptData) {
 
   // Title + verdict.
   ctx.fillStyle = "#000000";
-  ctx.font = "900 46px system-ui, sans-serif";
-  ctx.fillText("Exit Receipt", TX + 40, TY + artH + 82);
-  ctx.font = "800 30px system-ui, sans-serif";
+  ctx.font = "900 42px system-ui, sans-serif";
+  ctx.fillText("Exit Receipt", TX + 40, TY + artH + 64);
+  ctx.font = "800 28px system-ui, sans-serif";
   ctx.fillStyle = accent;
-  ctx.fillText(isExit ? "YOU ARE THE EXIT." : "YOU CAN EXIT.", TX + 40, TY + artH + 126);
+  ctx.fillText(isExit ? "YOU ARE THE EXIT." : "YOU CAN EXIT.", TX + 40, TY + artH + 102);
   ctx.fillStyle = "#5a5a75";
-  ctx.font = "500 24px system-ui, sans-serif";
+  ctx.font = "500 22px system-ui, sans-serif";
   ctx.fillText(
     `${d.name} ($${d.symbol})  ·  ${d.date}  ·  ${d.dex}`,
     TX + 40,
-    TY + artH + 162,
+    TY + artH + 134,
   );
+  if (d.safeSize5Usd !== undefined) {
+    ctx.fillStyle = "#000000";
+    ctx.font = "800 24px system-ui, sans-serif";
+    ctx.fillText(
+      `Safe size: up to $${fmtUsd(Math.floor(d.safeSize5Usd * 100) / 100)} keeps exit loss under 5%`,
+      TX + 40,
+      TY + artH + 168,
+    );
+  }
 
   // Dashed perforation + side notches.
-  const dashY = TY + artH + 196;
+  const dashY = TY + artH + 192;
   dashedLine(ctx, TX + 40, TX + TW - 40, dashY);
   ctx.fillStyle = "#2f6bff";
   ctx.beginPath();
@@ -147,26 +158,26 @@ export async function downloadReceipt(d: ReceiptData) {
     ["Displayed price", `$${d.displayedPriceUsd.toFixed(6)}`, "Entry impact", `${fmtPct(d.entryImpact)} above display`],
     ["You get back", `$${fmtUsd(d.exitProceedsUsd)}`, "You lose", `$${fmtUsd(d.exitLossUsd)} (${fmtPct(d.exitLoss)})`],
   ];
-  let y = dashY + 44;
+  let y = dashY + 40;
   rows.forEach(([l1, v1, l2, v2]) => {
     ctx.fillStyle = "#8a8a9e";
-    ctx.font = "500 22px system-ui, sans-serif";
+    ctx.font = "500 20px system-ui, sans-serif";
     ctx.fillText(l1, TX + 40, y);
     ctx.fillText(l2, TX + 560, y);
     ctx.fillStyle = "#000000";
-    ctx.font = "800 26px system-ui, sans-serif";
-    ctx.fillText(v1, TX + 40, y + 34);
-    ctx.fillText(v2, TX + 560, y + 34);
-    y += 78;
+    ctx.font = "800 24px system-ui, sans-serif";
+    ctx.fillText(v1, TX + 40, y + 30);
+    ctx.fillText(v2, TX + 560, y + 30);
+    y += 64;
   });
 
   // Barcode + payment id.
-  const barY = y + 8;
+  const barY = y + 4;
   const bars = barcodeBars(ref, 64);
   let bx = TX + 40;
   ctx.fillStyle = "#000000";
   for (const w of bars) {
-    ctx.fillRect(bx, barY, w, 52);
+    ctx.fillRect(bx, barY, w, 40);
     bx += w + 3;
   }
   ctx.fillStyle = "#8a8a9e";

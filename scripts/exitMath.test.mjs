@@ -10,6 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   computeExit,
+  safeTradeSize,
   shallowWarning,
   poolAge,
   fmtUsd,
@@ -99,6 +100,28 @@ test("tiny reserve and huge trade stay finite", () => {
   assert.ok(Number.isFinite(big.exitProceedsUsd));
   near(big.exitLoss, 1, 1e-6);
   assert.equal(big.verdict, "EXIT");
+});
+
+test("safe size is the exact inverse of exit loss", () => {
+  // Q = 10000. Safe size for 5% = 10000 * 0.05 / 0.95 = 526.315...
+  const p = pool(20000, 0.01);
+  near(safeTradeSize(p, 0.05), 526.315789, 1e-6);
+  near(safeTradeSize(p, 0.02), 204.081633, 1e-6);
+  // A trade at exactly the safe size lands exactly on the cap.
+  near(computeExit(p, safeTradeSize(p, 0.05)).exitLoss, 0.05, 1e-12);
+  near(computeExit(p, safeTradeSize(p, 0.02)).exitLoss, 0.02, 1e-12);
+  // Anything above the safe size breaks the cap.
+  assert.ok(computeExit(p, safeTradeSize(p, 0.05) + 1).exitLoss > 0.05);
+  // computeExit carries both safe sizes.
+  const r = computeExit(p, 500);
+  near(r.safeSize5Usd, 526.315789, 1e-6);
+  near(r.safeSize2Usd, 204.081633, 1e-6);
+});
+
+test("safe size rejects bad caps and empty pools", () => {
+  assert.throws(() => safeTradeSize(pool(20000, 0.01), 0), /cap/);
+  assert.throws(() => safeTradeSize(pool(20000, 0.01), 1), /cap/);
+  assert.throws(() => safeTradeSize(pool(0, 0.01), 0.05), /liquidity/);
 });
 
 test("shallowWarning bands", () => {

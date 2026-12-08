@@ -60,6 +60,10 @@ export interface ExitResult {
   exitLoss: number;
   /** Quote-side depth in USD (what you sell into). */
   quoteDepthUsd: number;
+  /** Largest trade size that keeps exit loss at or under 2%. */
+  safeSize2Usd: number;
+  /** Largest trade size that keeps exit loss at or under 5%. */
+  safeSize5Usd: number;
   /** "You are the exit." when exit loss > 5%, else "You can exit." */
   verdict: "EXIT" | "OK";
 }
@@ -97,8 +101,26 @@ export function computeExit(pool: PoolSnapshot, tradeSizeUsd: number): ExitResul
     exitLossUsd,
     exitLoss,
     quoteDepthUsd: q,
+    safeSize2Usd: safeTradeSize(pool, 0.02),
+    safeSize5Usd: safeTradeSize(pool, EXIT_LOSS_THRESHOLD),
     verdict: exitLoss > EXIT_LOSS_THRESHOLD ? "EXIT" : "OK",
   };
+}
+
+/** Safe Size: the largest trade that keeps exit loss at or under a cap.
+ *
+ * Exit loss is S / (Q + S). Solving S / (Q + S) = L for S gives
+ * S = Q * L / (1 - L). This is the inverse of computeExit, so a trade at
+ * exactly the safe size lands exactly on the cap — never above it. */
+export function safeTradeSize(pool: PoolSnapshot, maxExitLoss: number): number {
+  if (!Number.isFinite(pool.reserveUsd) || pool.reserveUsd <= 0) {
+    throw new Error("This pool has no measurable liquidity.");
+  }
+  if (!Number.isFinite(maxExitLoss) || maxExitLoss <= 0 || maxExitLoss >= 1) {
+    throw new Error("Exit-loss cap must be between 0 and 1.");
+  }
+  const q = Math.max(pool.reserveUsd / 2, 0.01);
+  return (q * maxExitLoss) / (1 - maxExitLoss);
 }
 
 /** One plain-English warning line for the free shallow check. */

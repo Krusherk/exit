@@ -38,15 +38,26 @@ looking at — never from a headline.
    (e.g. "This pool holds $16,800 in total. A $500 buy moves the price
    about 6%."). A concentration flag fires when one wallet holds >50% of
    the supply (excluding the pool vault itself).
+   - **Safe Size** — the largest buy this pool can actually pay back:
+     up to $X keeps your exit loss under 5% (and the under-2% size is
+     shown too). One tap sets your trade size to the safe size. It is
+     the exact inverse of the exit-loss math, so a trade at the safe
+     size lands exactly on the cap, never above it.
 3. **Paid exit test — 0.50 USDC, one time.** Connect Phantom, enter your
    trade size, sign a 0.50 USDC transfer in your own wallet. ExitLine
    verifies the payment on-chain, then unlocks the full exit math:
    - tokens you receive and your real entry price vs the displayed price,
    - what you get back selling the position, in dollars and percent,
    - the verdict: **"You are the exit."** (exit loss > 5%) or **"You can
-     exit."**
+     exit."**, plus the Safe Size for this pool (under 5% and under 2%),
    - a downloadable **Exit Receipt PNG (1200×675)** and a Share on X button.
 4. **"What does this mean?"** — a plain-English explainer for slippage.
+
+Trending pools and the selected pool refresh live every 30 seconds
+(API responses are cached 30–60s, so figures roll over on that cadence,
+not tick by tick). Nothing is hardcoded — every number comes from the
+live pool. A paid receipt is a snapshot of the moment you paid and does
+not change afterwards.
 
 No accounts, no database — your wallet address is the only identity. No
 token, no custody, no trading engine, no swap execution.
@@ -98,8 +109,8 @@ the pool tab when the DEX is one of those.
 ## Setup
 
 ```bash
-git clone https://github.com/Krusherk/exitline.git
-cd exitline
+git clone https://github.com/Krusherk/exit.git
+cd exit
 npm install
 cp .env.example .env
 # fill in .env (see below), then:
