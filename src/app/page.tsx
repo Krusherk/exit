@@ -134,7 +134,30 @@ export default function Home() {
   const [copied, setCopied] = useState(false);
   const [detailTab, setDetailTab] = useState<DetailTab>("overview");
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  // Saved tokens persist on this device — the star must mean something
+  // after a reload, and the profile sheet lists them.
+  const [savedTokens, setSavedTokens] = useState<{ mint: string; symbol: string; name: string }[]>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("exitline:saved");
+      if (raw) setSavedTokens(JSON.parse(raw));
+    } catch { /* ignore corrupt storage */ }
+  }, []);
+  const persistSaved = useCallback((next: { mint: string; symbol: string; name: string }[]) => {
+    setSavedTokens(next);
+    try { localStorage.setItem("exitline:saved", JSON.stringify(next)); } catch { /* ignore */ }
+  }, []);
+  const saved = pool ? savedTokens.some((t) => t.mint === pool.mint) : false;
+  const toggleSaved = useCallback(() => {
+    if (!pool) return;
+    if (savedTokens.some((t) => t.mint === pool.mint)) {
+      persistSaved(savedTokens.filter((t) => t.mint !== pool.mint));
+    } else {
+      persistSaved([{ mint: pool.mint, symbol: pool.symbol, name: pool.name }, ...savedTokens]);
+    }
+  }, [pool, savedTokens, persistSaved]);
   const [nav, setNav] = useState<"home" | "trending" | "search" | "receipt">("home");
   // A signed-but-not-yet-verified payment. Kept in state AND sessionStorage
   // so a refresh (or a dropped RPC call) during verification does not force
@@ -341,14 +364,16 @@ export default function Home() {
 
   const checkToken = useCallback(async (mint: string) => {
     const m = mint.trim();
-    if (!m) return;
+    if (!m) {
+      setError("Paste a token mint address first — or pick one from Trending below.");
+      return;
+    }
     setPhase("loading");
     setError(null);
     setPool(null);
     setExitResult(null);
     setReceiptRef(null);
     setDetailTab("overview");
-    setSaved(false);
     // A pending payment belongs to the token it was made for — checking a
     // different token voids it (the user can still retry it by going back).
     setPendingPayment((prev) => {
@@ -369,6 +394,33 @@ export default function Home() {
       setPhase("error");
     }
   }, []);
+
+  // Manual refresh: update the pool figures in place. It must NOT go
+  // through checkToken, which resets the phase and wipes a paid receipt.
+  const refreshPoolNow = useCallback(async () => {
+    if (!pool || refreshing) return;
+    setRefreshing(true);
+    try {
+      const res = await fetch(`/api/pool?mint=${encodeURIComponent(pool.mint)}`);
+      const data = await res.json();
+      if (res.ok && data.pool) {
+        setPool(data);
+        setLastUpdated(new Date());
+      } else {
+        setError(data.error ?? "Refresh failed — showing the last good figures.");
+      }
+    } catch {
+      setError("Refresh failed — showing the last good figures.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [pool, refreshing]);
+
+  // Errors render above Trending; bring them into view so a failed tap
+  // never looks like a dead button.
+  useEffect(() => {
+    if (error) document.getElementById("app-error")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
 
   // Resume a payment that was signed but not yet verified when the page
   // reloaded (or the RPC dropped mid-verification): re-open its token and
@@ -574,8 +626,14 @@ export default function Home() {
     <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-6">
       {/* Header — avatar left, bell + grid right, wallet as the blue pill. */}
       <header className="flex items-center justify-between gap-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/assets/avatar.webp" alt="ExitLine" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+        <button
+          onClick={() => setShowProfile(true)}
+          aria-label="Open profile"
+          className="shrink-0 rounded-full active:scale-95"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/assets/avatar.webp" alt="" className="h-10 w-10 rounded-full object-cover" />
+        </button>
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => document.getElementById("evidence")?.scrollIntoView({ behavior: "smooth" })}
@@ -583,12 +641,15 @@ export default function Home() {
             className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 active:scale-95"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4M12 8h.01" />
             </svg>
           </button>
           <button
-            onClick={() => setGridMode(!gridMode)}
+            onClick={() => {
+              setGridMode(!gridMode);
+              document.getElementById("trending")?.scrollIntoView({ behavior: "smooth" });
+            }}
             aria-label={gridMode ? "Show trending as a list" : "Show trending as a grid"}
             className={`flex h-10 w-10 items-center justify-center rounded-full active:scale-95 ${gridMode ? "bg-white text-black" : "text-white/80"}`}
           >
@@ -647,6 +708,7 @@ export default function Home() {
         </label>
         <div className="mt-2 flex gap-2">
           <input
+            id="mint-field"
             value={mintInput}
             onChange={(e) => setMintInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && checkToken(mintInput)}
@@ -664,7 +726,7 @@ export default function Home() {
       </section>
 
       {error && (
-        <section className="mt-4 rounded-2xl border border-[#5a2323] bg-[#2a1212] p-4 text-sm text-[#ffb3b3]">
+        <section id="app-error" className="mt-4 scroll-mt-24 rounded-2xl border border-[#5a2323] bg-[#2a1212] p-4 text-sm text-[#ffb3b3]">
           {error}
         </section>
       )}
@@ -683,8 +745,10 @@ export default function Home() {
           <div className="relative px-5 pb-8 pt-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/assets/avatar.webp" alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                <button onClick={() => setShowProfile(true)} aria-label="Open profile" className="shrink-0 rounded-full active:scale-95">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/assets/avatar.webp" alt="" className="h-9 w-9 rounded-full object-cover" />
+                </button>
                 <button
                   onClick={() => setShowAllTrending(!showAllTrending)}
                   className="truncate text-[15px] font-bold text-black active:scale-[0.98]"
@@ -905,7 +969,7 @@ export default function Home() {
               </span>
             </h3>
             <button
-              onClick={() => setSaved(!saved)}
+              onClick={toggleSaved}
               aria-label={saved ? "Remove from saved" : "Save this token"}
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:scale-95 ${saved ? "bg-[var(--amber)] text-black" : "bg-white/10 text-white/80"}`}
             >
@@ -1077,14 +1141,14 @@ export default function Home() {
                   </span>
                   <span className="text-[11px] font-semibold text-[var(--muted)]">DexScreener</span>
                 </a>
-                <button onClick={() => checkToken(pool.mint)} className="flex flex-col items-center gap-1.5 active:scale-95" aria-label="Refresh pool data">
+                <button onClick={refreshPoolNow} disabled={refreshing} className="flex flex-col items-center gap-1.5 active:scale-95 disabled:opacity-50" aria-label="Refresh pool data">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M21 12a9 9 0 1 1-2.64-6.36" />
                       <path d="M21 3v6h-6" />
                     </svg>
                   </span>
-                  <span className="text-[11px] font-semibold text-[var(--muted)]">Refresh</span>
+                  <span className="text-[11px] font-semibold text-[var(--muted)]">{refreshing ? "Refreshing…" : "Refresh"}</span>
                 </button>
               </div>
 
@@ -1554,6 +1618,86 @@ export default function Home() {
         </p>
       </footer>
 
+      {/* Profile sheet — opened by the avatar. Wallet status, saved
+          tokens (persisted on this device), and how ExitLine works.
+          No accounts: the wallet address is the only identity. */}
+      {showProfile && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70" role="dialog" aria-label="Profile">
+          <button aria-label="Close profile" className="absolute inset-0" onClick={() => setShowProfile(false)} />
+          <div className="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-t-[28px] bg-[var(--panel)] p-5 pb-8">
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/assets/avatar.webp" alt="" className="h-12 w-12 rounded-full object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-black text-white">Your ExitLine</p>
+                <p className="truncate text-xs text-[var(--muted)]">
+                  {connected && publicKey
+                    ? `Wallet ${publicKey.toBase58().slice(0, 4)}…${publicKey.toBase58().slice(-4)} connected`
+                    : "No wallet connected — connect Phantom to run a paid exit test"}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowProfile(false)}
+                aria-label="Close"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-95"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <p className="mt-5 text-xs font-black uppercase tracking-wider text-[var(--muted)]">Saved tokens</p>
+            {savedTokens.length === 0 ? (
+              <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+                Nothing saved yet. Open a token and tap the star — it will live here.
+              </p>
+            ) : (
+              <div className="mt-2 divide-y divide-white/[0.06]">
+                {savedTokens.map((t) => (
+                  <div key={t.mint} className="flex items-center gap-2 py-2.5">
+                    <button
+                      onClick={() => {
+                        setShowProfile(false);
+                        setMintInput(t.mint);
+                        checkToken(t.mint);
+                      }}
+                      className="min-w-0 flex-1 text-left active:opacity-80"
+                    >
+                      <span className="block truncate text-sm font-bold text-white">{t.name}</span>
+                      <span className="block text-xs text-[var(--muted)]">${t.symbol}</span>
+                    </button>
+                    <button
+                      onClick={() => persistSaved(savedTokens.filter((s) => s.mint !== t.mint))}
+                      aria-label={`Remove ${t.symbol} from saved`}
+                      className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white active:scale-95"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <p className="mt-5 text-xs font-black uppercase tracking-wider text-[var(--muted)]">How it works</p>
+            <div className="mt-2 space-y-2 text-sm leading-relaxed text-[var(--muted)]">
+              <p>1. Pick a trending token or paste a mint. The free check shows pool depth and the Safe Size.</p>
+              <p>2. Pay 0.50 USDC in your own wallet for the full exit test and receipt.</p>
+              <p>3. Figures are live CoinGecko pool data, refreshed every 30 seconds. Liquidity maths, not financial advice.</p>
+            </div>
+            <button
+              onClick={() => {
+                setShowProfile(false);
+                document.getElementById("evidence")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="mt-5 w-full rounded-full bg-[var(--blue)] py-3.5 text-sm font-bold text-white active:scale-[0.99]"
+            >
+              Why this exists
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Floating bottom nav — like the meme-coins phone: black pill, four
           icons, the active one in a blue circle. */}
       <nav className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2" aria-label="Sections">
@@ -1586,6 +1730,7 @@ export default function Home() {
             onClick={() => {
               setNav("search");
               document.getElementById("token-input")?.scrollIntoView({ behavior: "smooth" });
+              setTimeout(() => document.getElementById("mint-field")?.focus(), 450);
             }}
             aria-label="Search a token"
             className={`flex h-11 w-11 items-center justify-center rounded-full active:scale-95 ${nav === "search" ? "bg-[var(--blue)] text-white" : "text-white/70"}`}
@@ -1598,8 +1743,12 @@ export default function Home() {
           <button
             onClick={() => {
               setNav("receipt");
-              if (pool) setDetailTab("receipt");
-              document.getElementById("detail")?.scrollIntoView({ behavior: "smooth" });
+              if (pool) {
+                setDetailTab("receipt");
+                document.getElementById("detail")?.scrollIntoView({ behavior: "smooth" });
+              } else {
+                setError("No receipt yet — pick a trending token or paste a mint, then run the exit test.");
+              }
             }}
             aria-label="Exit receipt"
             className={`flex h-11 w-11 items-center justify-center rounded-full active:scale-95 ${nav === "receipt" ? "bg-[var(--blue)] text-white" : "text-white/70"}`}
