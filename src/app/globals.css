@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #000000;
+  --panel: #0a0a13;
+  --line: #23233a;
+  --ink: #ffffff;
+  --muted: #9b9bb5;
+  --blue: #2f6bff;
+  --blue-deep: #1d4ed8;
+  --blue-soft: #3b82f6;
+  --blue-pale: #6ea8ff;
+  --green: #2fd673;
+  --red: #ff5a5a;
+  --amber: #ffb224;
+  --lime: #c8f542;
+  --lime-pale: #dcf99b;
+  --lime-deep: #8be000;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Vivid royal-blue gradient card, in the style of the reference's
+   transaction cards and Statistics panel — with the same soft glow. */
+.card-blue {
+  background: linear-gradient(155deg, #4a86ff 0%, #2f6bff 45%, #1d4ed8 100%);
+  box-shadow: 0 10px 30px rgba(47, 107, 255, 0.35);
+}
+
+/* Blue pill badge, as in the reference (6.96% pills). */
+.pill-blue {
+  background: var(--blue);
+  color: #ffffff;
+}
