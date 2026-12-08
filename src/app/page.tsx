@@ -689,8 +689,10 @@ export default function Home() {
             Before you buy.
           </h2>
           <p className="mt-3 max-w-md text-[15px] font-medium leading-relaxed text-black/70">
-            A trending token&apos;s price is a quote, not a promise. ExitLine shows
-            you what you get back when you sell — before you tap buy.
+            The part that wrecks people on memecoins usually isn&apos;t the entry —
+            it&apos;s finding out your position is bigger than the exit. ExitLine
+            shows what you get back when you sell, and the most you can buy and
+            still get out, before you tap buy.
           </p>
           <button
             onClick={() => document.getElementById("token-input")?.scrollIntoView({ behavior: "smooth" })}
@@ -1207,17 +1209,17 @@ export default function Home() {
                 <div className="mt-5 rounded-[24px] bg-[var(--lime)] p-4 text-black">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-[11px] font-black uppercase tracking-wider">Safe size for this pool</p>
+                      <p className="text-[11px] font-black uppercase tracking-wider">Most you can buy and still get out</p>
                       <p className="mt-1 text-[34px] font-black leading-none">
                         ${fmtUsd(Math.floor(exitPreview.safeSize5Usd * 100) / 100)}
                       </p>
                       <p className="mt-1 text-sm font-semibold">
-                        Largest buy that keeps your exit loss under 5%.
+                        Buy up to this and selling straight back loses under 5%. That&apos;s the Safe Size.
                       </p>
                       <p className="mt-1 text-xs font-semibold text-black/60">
                         Under 2%: ${fmtUsd(Math.floor(exitPreview.safeSize2Usd * 100) / 100)}
                         {tradeSizeNum > exitPreview.safeSize5Usd
-                          ? ` · your $${fmtUsd(tradeSizeNum)} is over the safe size`
+                          ? ` · your $${fmtUsd(tradeSizeNum)} is over that`
                           : ` · your $${fmtUsd(tradeSizeNum)} is inside it`}
                       </p>
                       <p className="mt-1 text-[11px] font-semibold text-black/50">
@@ -1235,7 +1237,7 @@ export default function Home() {
                       }
                       className="shrink-0 rounded-full bg-black px-4 py-2.5 text-sm font-black text-white active:scale-95"
                     >
-                      Use safe size
+                      Use this amount
                     </button>
                   </div>
                 </div>
@@ -1574,6 +1576,50 @@ export default function Home() {
         </section>
       )}
 
+      {/* Pitch — what ExitLine is, in plain words. Framing adapted from a
+          Solana trader's Reddit post (linked in Why this exists below):
+          the entry is rarely what wrecks people; sizing bigger than the
+          exit is. */}
+      <section className="mt-8 rounded-[28px] bg-[var(--panel)] p-5">
+        <h3 className="text-lg font-black text-white">Bigger than the exit?</h3>
+        <div className="mt-3 space-y-3 text-sm leading-relaxed text-[var(--muted)]">
+          <p>
+            People spend all their energy picking the right memecoin, then size
+            the trade like they are buying something actually liquid. The chart
+            looks fine. You buy. It even goes your way for a minute. Then it
+            turns, you hit sell, and the fill is a lot worse than the price you
+            were staring at — not because you froze, but because there was not
+            enough real liquidity for the size you put on. You only find that
+            out when you need to get out.
+          </p>
+          <p>
+            Market cap will lie to you here. A token can look decent on market
+            cap and still have a thin pool. What decides your exit is the pool
+            depth — the dollars actually sitting there to pay you back.
+          </p>
+          <p className="font-semibold text-white">ExitLine checks the exit before you size in:</p>
+          <ol className="list-decimal space-y-2 pl-5">
+            <li>
+              <span className="font-semibold text-white">Free check.</span> Pick a
+              trending token or paste a mint. See the pool depth and the most
+              you can buy and still get out with under 5% exit loss — the Safe
+              Size.
+            </li>
+            <li>
+              <span className="font-semibold text-white">Paid exit test — 0.50 USDC.</span>{" "}
+              The exact dollars you get back at your trade size, the verdict
+              (“You are the exit.” or “You can exit.”), and a shareable Exit
+              Receipt as proof.
+            </li>
+            <li>
+              <span className="font-semibold text-white">Live numbers.</span> Every
+              figure is computed from the live pool via the CoinGecko API and
+              refreshed every 30 seconds. Nothing hardcoded, no headline maths.
+            </li>
+          </ol>
+        </div>
+      </section>
+
       {/* Evidence */}
       <section id="evidence" className="mt-8 scroll-mt-4">
         <h3 className="text-lg font-bold text-white">Why this exists</h3>
@@ -1596,6 +1642,15 @@ export default function Home() {
             mark-to-market value.{" "}
             <a className="text-[var(--blue-pale)] underline" href="https://www.ainvest.com/news/ansem-60-crash-measured-exit-hack-2611/" target="_blank" rel="noreferrer">
               AInvest, “ANSEM&apos;s 60% Crash Measured the Exit, Not the Hack”
+            </a>
+          </p>
+          <p>
+            <span className="font-semibold text-white">Traders say it plainly.</span>{" "}
+            “The chart can be green and your sell quote can still be ugly,” wrote
+            one commenter on r/pumpfun, under a post arguing the entry is not
+            what wrecks people — sizing bigger than the exit is.{" "}
+            <a className="text-[var(--blue-pale)] underline" href="https://www.reddit.com/r/pumpfun/comments/1yah4j1/the_part_that_wrecks_people_on_solana_memecoins/" target="_blank" rel="noreferrer">
+              r/pumpfun, 1 Dec 2026
             </a>
           </p>
           <p>
@@ -1681,7 +1736,7 @@ export default function Home() {
 
             <p className="mt-5 text-xs font-black uppercase tracking-wider text-[var(--muted)]">How it works</p>
             <div className="mt-2 space-y-2 text-sm leading-relaxed text-[var(--muted)]">
-              <p>1. Pick a trending token or paste a mint. The free check shows pool depth and the Safe Size.</p>
+              <p>1. Pick a trending token or paste a mint. The free check shows pool depth and the most you can buy and still get out (the Safe Size).</p>
               <p>2. Pay 0.50 USDC in your own wallet for the full exit test and receipt.</p>
               <p>3. Figures are live CoinGecko pool data, refreshed every 30 seconds. Liquidity maths, not financial advice.</p>
             </div>

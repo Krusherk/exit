@@ -1,11 +1,45 @@
 # ExitLine — Are you the exit?
 
-**A one-tap exit reality check for long-tail Solana tokens.** Before you buy
-a trending token, ExitLine tells you, in dollars, what you get back when you
-try to sell it — and whether you are the exit liquidity.
+**Know the exit. Before you buy.**
+
+ExitLine is a one-tap exit reality check for long-tail Solana tokens.
+Before you buy a trending token, it tells you, in dollars, what you get
+back when you sell — the most you can buy and still get out — and whether
+you are the exit liquidity.
+
+Live: <https://exitline-six.vercel.app>
 
 Built for the **CoinGecko Long Tail hackathon, Consumer Apps track**
 (build window 1–15 Dec 2026, submissions close 15 Dec 2026 23:59 UTC).
+
+## The pitch
+
+The part that wrecks people on memecoins usually isn't the entry.
+
+People spend all their energy picking the right token, then size the
+trade like they are buying something actually liquid. The chart looks
+fine. You buy. It even goes your way for a minute. Then it turns, you
+hit sell, and the fill is a lot worse than the price you were staring
+at — not because you froze, but because there was not enough real
+liquidity for the size you put on. You only find that out when you need
+to get out.
+
+You can be decent at reading a move and still get wrecked if your
+position is bigger than the exit. Market cap will lie to you here: a
+token can look decent on market cap and still have a thin pool, and a
+lot of early "volume" is the same wallets passing size around. What
+decides your exit is pool depth — the dollars actually sitting there to
+pay you back.
+
+ExitLine checks the exit before you size in. The free check shows the
+pool depth and the **Safe Size**: the most you can buy and still sell
+straight back losing under 5%. The paid exit test (0.50 USDC) proves
+the exact dollars at your trade size and gives you a shareable Exit
+Receipt.
+
+That framing comes from traders themselves — see the r/pumpfun thread
+below, where one commenter put it plainly: "The chart can be green and
+your sell quote can still be ugly."
 
 ## The problem
 
@@ -26,9 +60,29 @@ dollars you put in.
   diluted value fell from $36.6M to $20.6M.
   <https://www.ainvest.com/news/ansem-60-crash-measured-exit-hack-2611/>
 
+- **r/pumpfun, "The part that wrecks people on Solana memecoins usually
+  isn't the entry", 1 Dec 2026** — a trader describes sizing like the
+  token is liquid, then discovering at sell time that the pool cannot
+  take their size; their fix is asking how much they can sell without
+  shoving the price through the floor before sizing in.
+  <https://www.reddit.com/r/pumpfun/comments/1yah4j1/the_part_that_wrecks_people_on_solana_memecoins/>
+
 ExitLine turns that from a post-mortem into a pre-mortem, at the moment of
 the tap. Every number it shows is computed live from the pool you are
 looking at — never from a headline.
+
+## Why pay 0.50 USDC?
+
+The free check is the hook: pool depth, warnings, and the Safe Size —
+the most you can buy and still get out. That number is free on purpose;
+it is the one that changes what you do next.
+
+The paid test is the proof: the exact exit maths at *your* trade size,
+verified on-chain, with a shareable Exit Receipt you can post. 0.50
+USDC is cheap next to losing $50+ discovering the exit was never there.
+It also covers the live CoinGecko API costs behind every check, so the
+free tier can stay free. No subscription, no account — you sign in your
+own wallet and ExitLine never touches your funds.
 
 ## What it does
 
@@ -38,11 +92,11 @@ looking at — never from a headline.
    (e.g. "This pool holds $16,800 in total. A $500 buy moves the price
    about 6%."). A concentration flag fires when one wallet holds >50% of
    the supply (excluding the pool vault itself).
-   - **Safe Size** — the largest buy this pool can actually pay back:
-     up to $X keeps your exit loss under 5% (and the under-2% size is
-     shown too). One tap sets your trade size to the safe size. It is
-     the exact inverse of the exit-loss math, so a trade at the safe
-     size lands exactly on the cap, never above it.
+   - **Safe Size** — the most you can buy and still get out: buy up to
+     $X and selling straight back loses under 5% (the under-2% size is
+     shown too). One tap sets your trade size to that amount. It is the
+     exact inverse of the exit-loss maths, so a trade at the Safe Size
+     lands exactly on the cap, never above it.
 3. **Paid exit test — 0.50 USDC, one time.** Connect Phantom, enter your
    trade size, sign a 0.50 USDC transfer in your own wallet. ExitLine
    verifies the payment on-chain, then unlocks the full exit math:
