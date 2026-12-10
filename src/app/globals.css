@@ -18,6 +18,10 @@
   --lime-deep: #8be000;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
   background: var(--bg);

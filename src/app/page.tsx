@@ -664,6 +664,29 @@ export default function Home() {
         </div>
       </header>
 
+      {/* Sticky section nav — plain words, real anchors, so a first-time
+          visitor can see what this page does and jump straight to it. */}
+      <nav
+        aria-label="On this page"
+        className="sticky top-3 z-40 mt-4 flex flex-wrap justify-center gap-1 rounded-[24px] bg-black/90 p-1.5 shadow-2xl ring-1 ring-white/15 backdrop-blur sm:rounded-full"
+      >
+        {[
+          ["Check a token", "#token-input"],
+          ["How it works", "#how-it-works"],
+          ["The problem", "#problem"],
+          ["Free vs paid", "#free-vs-paid"],
+          ["Evidence", "#evidence"],
+        ].map(([label, href]) => (
+          <a
+            key={href}
+            href={href}
+            className="shrink-0 rounded-full px-3.5 py-2 text-[13px] font-bold text-white/80 transition hover:bg-white/10 hover:text-white active:scale-95"
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+
       {/* Hero — FinSync "New Era Begins" style: lime panel, big glossy blue
           3D shapes, huge bold black headline, blue button. The generated
           image keeps its cubes in the upper right and plain lime at the
@@ -694,17 +717,74 @@ export default function Home() {
             shows what you get back when you sell, and the most you can buy and
             still get out, before you tap buy.
           </p>
-          <button
-            onClick={() => document.getElementById("token-input")?.scrollIntoView({ behavior: "smooth" })}
-            className="mt-5 w-full rounded-full bg-[var(--blue)] py-4 text-base font-bold text-white active:scale-[0.98]"
-          >
-            Check a token
-          </button>
+          <div className="mt-5 flex gap-2">
+            <button
+              onClick={() => document.getElementById("token-input")?.scrollIntoView({ behavior: "smooth" })}
+              className="flex-1 rounded-full bg-[var(--blue)] py-4 text-base font-bold text-white active:scale-[0.98]"
+            >
+              Check a token
+            </button>
+            <a
+              href="#how-it-works"
+              className="flex items-center rounded-full bg-black px-5 py-4 text-base font-bold text-white active:scale-[0.98]"
+            >
+              How it works
+            </a>
+          </div>
+          <p className="mt-3 text-[13px] font-semibold text-black/60">
+            Free check first — no wallet needed. You only connect a wallet if
+            you want the paid exit test.
+          </p>
         </div>
       </section>
 
+      {/* How it works — the whole product in three steps, before the tool,
+          so nobody has to guess what the check below actually does. */}
+      <section id="how-it-works" className="mt-6 scroll-mt-36 rounded-[28px] bg-[var(--panel)] p-5">
+        <h3 className="text-lg font-black text-white">How it works</h3>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+          Before you size in, ask how much you can sell without shoving the
+          price through the floor. ExitLine answers that in three steps:
+        </p>
+        <ol className="mt-4 space-y-3">
+          {[
+            [
+              "1",
+              "Pick a token",
+              "Tap one from Trending below, or paste any Solana token mint address into the check box.",
+            ],
+            [
+              "2",
+              "Free check — know your size",
+              "See how much real money is in the pool, and the most you can buy and still get out losing under 5%. No wallet, no payment.",
+            ],
+            [
+              "3",
+              "Paid test — your exact number (optional)",
+              "Pay 0.50 USDC, enter your trade size, and get the exact dollars you would get back selling, a plain verdict — “You can exit.” or “You are the exit.” — and a shareable Exit Receipt.",
+            ],
+          ].map(([n, title, body]) => (
+            <li key={n} className="flex gap-3 rounded-2xl bg-black p-4">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--lime)] text-sm font-black text-black">
+                {n}
+              </span>
+              <span>
+                <span className="block text-sm font-bold text-white">{title}</span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-[var(--muted)]">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <a
+          href="#example"
+          className="mt-4 inline-block text-sm font-bold text-[var(--blue-pale)] underline active:opacity-80"
+        >
+          See a worked example with real numbers →
+        </a>
+      </section>
+
       {/* Token input */}
-      <section id="token-input" className="mt-6 scroll-mt-4 rounded-[28px] bg-[var(--panel)] p-5">
+      <section id="token-input" className="mt-6 scroll-mt-36 rounded-[28px] bg-[var(--panel)] p-5">
         <label className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
           Token mint address
         </label>
@@ -736,7 +816,7 @@ export default function Home() {
       {/* Trending — "My Meme Coins" lime panel: lime background, huge black
           figure, change pill, thin black line chart on gridlines, time
           pills, then a black panel with asset rows. */}
-      <section id="trending" className="mt-6 scroll-mt-4 overflow-hidden rounded-[28px]">
+      <section id="trending" className="mt-6 scroll-mt-36 overflow-hidden rounded-[28px]">
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -957,7 +1037,7 @@ export default function Home() {
           Holders / Receipt), huge price figure, red/green 24h pill, real
           candlestick chart, stats, Statistics section. */}
       {pool && exitPreview && (
-        <section id="detail" className="mt-6 scroll-mt-4 rounded-[28px] bg-[var(--panel)] p-5">
+        <section id="detail" className="mt-6 scroll-mt-36 rounded-[28px] bg-[var(--panel)] p-5">
           <div className="flex items-center">
             <button onClick={backToTrending} aria-label="Back to trending" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white active:scale-95">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -1580,8 +1660,8 @@ export default function Home() {
           Solana trader's Reddit post (linked in Why this exists below):
           the entry is rarely what wrecks people; sizing bigger than the
           exit is. */}
-      <section className="mt-8 rounded-[28px] bg-[var(--panel)] p-5">
-        <h3 className="text-lg font-black text-white">Bigger than the exit?</h3>
+      <section id="problem" className="mt-8 scroll-mt-36 rounded-[28px] bg-[var(--panel)] p-5">
+        <h3 className="text-lg font-black text-white">The problem: bigger than the exit</h3>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-[var(--muted)]">
           <p>
             People spend all their energy picking the right memecoin, then size
@@ -1597,32 +1677,105 @@ export default function Home() {
             cap and still have a thin pool. What decides your exit is the pool
             depth — the dollars actually sitting there to pay you back.
           </p>
-          <p className="font-semibold text-white">ExitLine checks the exit before you size in:</p>
-          <ol className="list-decimal space-y-2 pl-5">
-            <li>
-              <span className="font-semibold text-white">Free check.</span> Pick a
-              trending token or paste a mint. See the pool depth and the most
-              you can buy and still get out with under 5% exit loss — the Safe
-              Size.
-            </li>
-            <li>
-              <span className="font-semibold text-white">Paid exit test — 0.50 USDC.</span>{" "}
-              The exact dollars you get back at your trade size, the verdict
-              (“You are the exit.” or “You can exit.”), and a shareable Exit
-              Receipt as proof.
-            </li>
-            <li>
-              <span className="font-semibold text-white">Live numbers.</span> Every
-              figure is computed from the live pool via the CoinGecko API and
-              refreshed every 30 seconds. Nothing hardcoded, no headline maths.
-            </li>
-          </ol>
+          <p>
+            So the question before sizing in is not “is this coin going up?”
+            It is “how much can I sell without shoving the price through the
+            floor?” That is the number ExitLine shows you — free, from the
+            live pool, before you tap buy.{" "}
+            <a href="#how-it-works" className="font-bold text-[var(--blue-pale)] underline active:opacity-80">
+              See how it works ↑
+            </a>
+          </p>
         </div>
       </section>
 
+      {/* Worked example — illustrative numbers only, labelled as such.
+          Maths matches the app: pool $20,000 total, so $10,000 on the side
+          you sell into; a $1,000 position sells back for
+          10,000 x 1,000 / 11,000 = $909. Safe Size at 5% = $526. */}
+      <section id="example" className="mt-8 scroll-mt-36 overflow-hidden rounded-[28px]">
+        <div className="bg-[var(--lime)] p-5">
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-black/60">
+            Worked example · illustrative numbers, not a live token
+          </p>
+          <h3 className="mt-1 text-lg font-black text-black">
+            The trap, in dollars
+          </h3>
+          <p className="mt-2 text-sm font-medium leading-relaxed text-black/70">
+            Say a token looks fine on the chart, but its pool only holds
+            $20,000 in total — $10,000 of it on the side that pays you when
+            you sell. You buy $1,000 worth. The price does not even move
+            against you. You sell straight back:
+          </p>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-black p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-white/60">You put in</p>
+              <p className="mt-1 text-xl font-black text-white">$1,000</p>
+            </div>
+            <div className="rounded-2xl bg-black p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-white/60">You get back</p>
+              <p className="mt-1 text-xl font-black text-[var(--lime)]">$909</p>
+            </div>
+            <div className="rounded-2xl bg-black p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-white/60">Lost exiting</p>
+              <p className="mt-1 text-xl font-black text-[var(--red)]">−$91 · 9.1%</p>
+            </div>
+          </div>
+          <p className="mt-4 text-sm font-medium leading-relaxed text-black/70">
+            You lost $91 just getting out — your own sell was too big for the
+            pool. ExitLine&apos;s free check would have told you first: in a
+            pool this size, the most you can buy and still get out losing
+            under 5% is about <span className="font-black text-black">$526</span>.
+            Size at $526, not $1,000, and the exit stops eating you.
+          </p>
+          <p className="mt-2 text-xs font-medium text-black/50">
+            Example only, before pool swap fees. Your real check uses the live
+            pool of the token you pick, refreshed every 30 seconds.
+          </p>
+          <a
+            href="#token-input"
+            className="mt-4 block rounded-full bg-[var(--blue)] py-3.5 text-center text-sm font-bold text-white active:scale-[0.98]"
+          >
+            Check a real token — free
+          </a>
+        </div>
+      </section>
+
+      {/* Free vs paid — why 0.50 USDC exists when the Safe Size is free. */}
+      <section id="free-vs-paid" className="mt-8 scroll-mt-36 rounded-[28px] bg-[var(--panel)] p-5">
+        <h3 className="text-lg font-black text-white">Free vs paid</h3>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl bg-black p-4">
+            <p className="text-xs font-black uppercase tracking-wider text-[var(--lime)]">Free check</p>
+            <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[var(--muted)]">
+              <li>· How much real money is in the pool</li>
+              <li>· Pool age and a plain warning line</li>
+              <li>· <span className="font-semibold text-white">Most you can buy and still get out</span> (under 5% exit loss)</li>
+              <li>· No wallet needed</li>
+            </ul>
+          </div>
+          <div className="rounded-2xl bg-black p-4 ring-1 ring-[var(--blue)]">
+            <p className="text-xs font-black uppercase tracking-wider text-[var(--blue-pale)]">Paid exit test · 0.50 USDC</p>
+            <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[var(--muted)]">
+              <li>· Exact dollars back at <span className="font-semibold text-white">your</span> trade size</li>
+              <li>· Plain verdict: “You can exit.” or “You are the exit.”</li>
+              <li>· Shareable Exit Receipt as proof</li>
+              <li>· Paid from your own wallet, one-time per test</li>
+            </ul>
+          </div>
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
+          Why pay if the free number already helps? The free check tells you
+          the safe size. The paid test proves what happens at the size you
+          were actually going to trade — the exact dollars, on a receipt you
+          can share. If the free number already changed your mind, you never
+          need to pay.
+        </p>
+      </section>
+
       {/* Evidence */}
-      <section id="evidence" className="mt-8 scroll-mt-4">
-        <h3 className="text-lg font-bold text-white">Why this exists</h3>
+      <section id="evidence" className="mt-8 scroll-mt-36">
+        <h3 className="text-lg font-bold text-white">Evidence — why this exists</h3>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-[var(--muted)]">
           <p>
             <span className="font-semibold text-white">77.3% of new DEX tokens bought in their first 6 hours lost half their value within a day.</span>{" "}
